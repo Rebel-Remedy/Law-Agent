@@ -4,28 +4,24 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #0f172a;
+  --foreground: #171717;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
 }
 
 body {
   color: var(--foreground);
-  background: #f8fafc;
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-.prose-answer h1,
-.prose-answer h2,
-.prose-answer h3 {
-  font-weight: 600;
-  margin-top: 0.75rem;
-}
-.prose-answer p {
-  margin: 0.4rem 0;
-}
-.prose-answer strong {
-  font-weight: 600;
-}
-.prose-answer ol,
-.prose-answer ul {
-  margin: 0.4rem 0 0.4rem 1.2rem;
-  list-style: revert;
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
 }

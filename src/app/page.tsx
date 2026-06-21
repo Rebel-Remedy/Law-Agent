@@ -1,91 +1,101 @@
-import Link from "next/link";
+import Image from "next/image";
 
 export default function Home() {
   return (
-    <div>
-      <section className="bg-gradient-to-b from-indigo-50 to-white">
-        <div className="mx-auto max-w-6xl px-4 py-20 text-center">
-          <p className="mb-3 inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-700">
-            Self-help legal information — not legal advice
-          </p>
-          <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-slate-900 md:text-5xl">
-            Understand your legal options and your next steps
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-            A secure AI assistant that searches a curated legal self-help library
-            first, cites its sources, and gives you a clear, step-by-step route —
-            with deadline warnings and guidance on when to get professional help.
-          </p>
-          <div className="mt-8 flex justify-center gap-3">
-            <Link
-              href="/register"
-              className="rounded-lg bg-indigo-600 px-6 py-3 font-medium text-white hover:bg-indigo-700"
-            >
-              Start with free credits
-            </Link>
-            <Link
-              href="/how-it-works"
-              className="rounded-lg border border-slate-300 bg-white px-6 py-3 font-medium text-slate-700 hover:bg-slate-50"
-            >
-              How it works
-            </Link>
-          </div>
-          <p className="mt-4 text-sm text-slate-500">
-            Free starter credits after you verify your email. No subscription.
-          </p>
-        </div>
-      </section>
+    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
+      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
+        <Image
+          className="dark:invert"
+          src="https://nextjs.org/icons/next.svg"
+          alt="Next.js logo"
+          width={180}
+          height={38}
+          priority
+        />
+        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
+          <li className="mb-2">
+            Get started by editing{" "}
+            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
+              src/app/page.tsx
+            </code>
+            .
+          </li>
+          <li>Save and see your changes instantly.</li>
+        </ol>
 
-      <section className="mx-auto max-w-6xl px-4 py-16">
-        <div className="grid gap-6 md:grid-cols-3">
-          {[
-            {
-              t: "Library-first answers",
-              d: "Every answer searches the owner's private, curated library before anything else and cites the exact sources used.",
-            },
-            {
-              t: "Step-by-step routes",
-              d: "Not shallow chatbot replies — structured plans with documents to gather, forms to find, and deadlines to watch.",
-            },
-            {
-              t: "Safety built in",
-              d: "Clear disclaimers, high-risk warnings, and prompts to seek a licensed attorney or legal aid when it matters.",
-            },
-            {
-              t: "Pay with website credits",
-              d: "Buy credit packs — no OpenAI account needed, no API keys exposed. We meter every interaction transparently.",
-            },
-            {
-              t: "Private & secure",
-              d: "Your conversations are confidential from other users. The protected library is never publicly downloadable.",
-            },
-            {
-              t: "Media you can use",
-              d: "When a relevant audio/video segment exists, the assistant recommends it with secure, expiring playback links.",
-            },
-          ].map((c) => (
-            <div key={c.t} className="rounded-xl border bg-white p-6">
-              <h3 className="font-semibold text-slate-900">{c.t}</h3>
-              <p className="mt-2 text-sm text-slate-600">{c.d}</p>
-            </div>
-          ))}
+        <div className="flex gap-4 items-center flex-col sm:flex-row">
+          <a
+            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
+            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Image
+              className="dark:invert"
+              src="https://nextjs.org/icons/vercel.svg"
+              alt="Vercel logomark"
+              width={20}
+              height={20}
+            />
+            Deploy now
+          </a>
+          <a
+            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
+            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Read our docs
+          </a>
         </div>
-      </section>
-
-      <section className="mx-auto max-w-4xl px-4 pb-16">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-          <strong>Important:</strong> This site provides legal information and
-          self-help education only. It is not a law firm, the AI assistant is not
-          an attorney, and no attorney-client relationship is created. For urgent,
-          complex, criminal, immigration, domestic-violence, child-custody, or
-          court-deadline matters, consider contacting a licensed attorney or legal
-          aid organization. Read the full{" "}
-          <Link href="/legal/disclaimer" className="underline">
-            legal disclaimer
-          </Link>
-          .
-        </div>
-      </section>
+      </main>
+      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
+        <a
+          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
+          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Image
+            aria-hidden
+            src="https://nextjs.org/icons/file.svg"
+            alt="File icon"
+            width={16}
+            height={16}
+          />
+          Learn
+        </a>
+        <a
+          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
+          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Image
+            aria-hidden
+            src="https://nextjs.org/icons/window.svg"
+            alt="Window icon"
+            width={16}
+            height={16}
+          />
+          Examples
+        </a>
+        <a
+          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
+          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Image
+            aria-hidden
+            src="https://nextjs.org/icons/globe.svg"
+            alt="Globe icon"
+            width={16}
+            height={16}
+          />
+          Go to nextjs.org →
+        </a>
+      </footer>
     </div>
   );
 }
