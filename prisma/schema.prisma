@@ -1,0 +1,347 @@
+// Prisma schema for the Self-Help Legal Information AI Agent.
+// Vector columns use pgvector via the postgresqlExtensions preview feature.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum CreditTransactionType {
+  FREE_GRANT
+  PURCHASE
+  USAGE
+  ADMIN_ADJUSTMENT
+  PROMO
+  REFUND
+  EXPIRATION
+}
+
+enum IngestionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum SourceState {
+  TRUSTED
+  OUTDATED
+  DRAFT
+  DISABLED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum SecuritySeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model User {
+  id                String     @id @default(cuid())
+  email             String     @unique
+  passwordHash      String
+  role              UserRole   @default(USER)
+  emailVerified     DateTime?
+  status            UserStatus @default(ACTIVE)
+  termsAcceptedAt   DateTime?
+  privacyAcceptedAt DateTime?
+  freeCreditGranted Boolean    @default(false)
+  signupIp          String?
+
+  // Admin MFA (TOTP)
+  mfaEnabled Boolean @default(false)
+  mfaSecret  String?
+
+  createdAt   DateTime  @default(now())
+  lastLoginAt DateTime?
+
+  profile             UserProfile?
+  creditAccount       CreditAccount?
+  creditTransactions  CreditTransaction[]
+  matters             Matter[]
+  conversations       Conversation[]
+  securityEvents      SecurityEvent[]
+  verificationTokens  VerificationToken[]
+  adminAuditLogs      AdminAuditLog[]     @relation("AdminActor")
+}
+
+model UserProfile {
+  id                      String  @id @default(cuid())
+  userId                  String  @unique
+  user                    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName             String?
+  state                   String?
+  country                 String?
+  preferredJurisdiction   String?
+  communicationPreferences Json?
+}
+
+model VerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  type      String // EMAIL_VERIFY | PASSWORD_RESET
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model CreditAccount {
+  id                      String   @id @default(cuid())
+  userId                  String   @unique
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentBalance          Int      @default(0)
+  lifetimeCreditsPurchased Int     @default(0)
+  lifetimeCreditsUsed     Int      @default(0)
+  updatedAt               DateTime @updatedAt
+}
+
+model CreditTransaction {
+  id             String                @id @default(cuid())
+  userId         String
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           CreditTransactionType
+  amount         Int // positive = added, negative = used/removed
+  balanceAfter   Int
+  source         String? // pack id, message id, admin id, etc.
+  stripePaymentId String?
+  expiresAt      DateTime?
+  adminNote      String?
+  createdAt      DateTime              @default(now())
+
+  @@index([userId])
+  @@index([stripePaymentId])
+}
+
+model CreditPack {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  credits       Int
+  priceCents    Int
+  currency      String   @default("usd")
+  validityDays  Int      @default(365)
+  active        Boolean  @default(true)
+  stripePriceId String?
+  description   String?
+  createdAt     DateTime @default(now())
+}
+
+model Matter {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  legalTopic   String?
+  jurisdiction String?
+  urgencyLevel String?
+  summary      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  archivedAt   DateTime?
+
+  conversations Conversation[]
+
+  @@index([userId])
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matterId  String?
+  matter    Matter?  @relation(fields: [matterId], references: [id], onDelete: SetNull)
+  title     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages Message[]
+
+  @@index([userId])
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  content        String
+  tokenCount     Int?
+  creditsCharged Int         @default(0)
+  modelUsed      String?
+  matchLabel     String? // Strong internal match, etc.
+  flaggedForReview Boolean   @default(false)
+  createdAt      DateTime    @default(now())
+
+  citations Citation[]
+
+  @@index([conversationId])
+}
+
+model Document {
+  id              String          @id @default(cuid())
+  fileName        String
+  filePathPrivate String
+  fileType        String
+  title           String?
+  topic           String?
+  jurisdiction    String?
+  sourceType      String?
+  version         Int             @default(1)
+  checksum        String?
+  ingestionStatus IngestionStatus @default(PENDING)
+  ingestionError  String?
+  state           SourceState     @default(DRAFT)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  chunks DocumentChunk[]
+
+  @@index([ingestionStatus])
+}
+
+model DocumentChunk {
+  id              String                     @id @default(cuid())
+  documentId      String
+  document        Document                   @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunkText       String
+  embedding       Unsupported("vector(1536)")?
+  pageNumber      Int?
+  sectionHeading  String?
+  startChar       Int?
+  endChar         Int?
+  topicTags       String[]
+  jurisdictionTags String[]
+
+  @@index([documentId])
+}
+
+model MediaAsset {
+  id              String          @id @default(cuid())
+  fileName        String
+  filePathPrivate String
+  mediaType       String // audio | video
+  durationSeconds Int?
+  transcriptStatus IngestionStatus @default(PENDING)
+  ingestionStatus IngestionStatus @default(PENDING)
+  ingestionError  String?
+  title           String?
+  summary         String?
+  topicTags       String[]
+  jurisdictionTags String[]
+  state           SourceState     @default(DRAFT)
+  playbackEnabled Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  segments MediaTranscriptSegment[]
+}
+
+model MediaTranscriptSegment {
+  id              String                     @id @default(cuid())
+  mediaId         String
+  media           MediaAsset                 @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  transcriptText  String
+  startTimeSeconds Float
+  endTimeSeconds  Float
+  embedding       Unsupported("vector(1536)")?
+  topicTags       String[]
+
+  @@index([mediaId])
+}
+
+model Citation {
+  id             String   @id @default(cuid())
+  messageId      String
+  message        Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  sourceType     String // document | media | external
+  documentId     String?
+  mediaId        String?
+  chunkId        String?
+  externalUrl    String?
+  pageNumber     Int?
+  timestamp      Float?
+  confidenceScore Float?
+  excerpt        String?
+
+  @@index([messageId])
+}
+
+model AdminAuditLog {
+  id          String   @id @default(cuid())
+  adminUserId String
+  admin       User     @relation("AdminActor", fields: [adminUserId], references: [id], onDelete: Cascade)
+  action      String
+  targetType  String?
+  targetId    String?
+  beforeValue Json?
+  afterValue  Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([adminUserId])
+}
+
+model SecurityEvent {
+  id        String           @id @default(cuid())
+  userId    String?
+  user      User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  eventType String
+  severity  SecuritySeverity @default(INFO)
+  ipAddress String?
+  userAgent String?
+  metadata  Json?
+  createdAt DateTime         @default(now())
+
+  @@index([eventType])
+  @@index([userId])
+}
+
+model ExternalSearchLog {
+  id        String   @id @default(cuid())
+  messageId String?
+  query     String
+  domains   String[]
+  reason    String?
+  createdAt DateTime @default(now())
+}
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model StripeEvent {
+  id        String   @id // stripe event id, for idempotency
+  type      String
+  createdAt DateTime @default(now())
+}
